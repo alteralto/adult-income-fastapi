@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Income Classifier · ML Demo</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, system-ui, sans-serif; }
+    body { margin: 0; color: #242424; background: #f2efe8; }
+    main { max-width: 880px; margin: 0 auto; padding: 48px 20px 72px; }
+    .tag { color: #8c3d20; text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; }
+    h1 { font-family: Georgia, serif; font-size: clamp(2.5rem, 7vw, 5rem); line-height: .95; margin: 14px 0; font-weight: 500; }
+    .intro { max-width: 670px; color: #625d55; line-height: 1.65; }
+    form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 30px; padding: 24px; background: #fffdf8; border: 1px solid #d8d1c4; }
+    label { display: grid; gap: 6px; font-size: .8rem; color: #625d55; }
+    input, select, button { padding: 11px; border: 1px solid #c9c0b3; background: white; color: #242424; font: inherit; }
+    button { grid-column: 1 / -1; color: white; background: #8c3d20; border: 0; cursor: pointer; font-weight: 650; }
+    #result { margin-top: 20px; border-left: 4px solid #8c3d20; padding: 16px 20px; background: #fffdf8; min-height: 25px; }
+    a { color: #8c3d20; } @media (max-width: 700px) { form { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body><main>
+  <div class="tag">MIPT · educational project</div>
+  <h1>Income bracket classifier</h1>
+  <p class="intro">A logistic regression estimates whether annual income is above or below $50K from a reduced set of census attributes. The model demonstrates preprocessing, classification, API serving, and input validation—not financial profiling.</p>
+  <form id="form">
+    <label>Age<input name="age" type="number" min="17" max="90" value="37"></label>
+    <label>Workclass<select name="workclass"><option>Private</option><option>Self-emp-not-inc</option><option>Self-emp-inc</option><option>Federal-gov</option><option>Local-gov</option><option>State-gov</option></select></label>
+    <label>Education<select name="education"><option>Bachelors</option><option>HS-grad</option><option>Some-college</option><option>Masters</option><option>Doctorate</option><option>Assoc-voc</option></select></label>
+    <label>Marital status<select name="marital_status"><option>Never-married</option><option selected>Married-civ-spouse</option><option>Divorced</option><option>Separated</option><option>Widowed</option></select></label>
+    <label>Occupation<select name="occupation"><option>Exec-managerial</option><option>Prof-specialty</option><option>Craft-repair</option><option>Sales</option><option>Adm-clerical</option><option>Other-service</option></select></label>
+    <label>Relationship<select name="relationship"><option>Husband</option><option>Wife</option><option>Not-in-family</option><option>Own-child</option><option>Unmarried</option></select></label>
+    <label>Hours per week<input name="hours_per_week" type="number" min="1" max="99" value="40"></label>
+    <label>Capital gain<input name="capital_gain" type="number" min="0" max="99999" value="0"></label>
+    <label>Capital loss<input name="capital_loss" type="number" min="0" max="99999" value="0"></label>
+    <button>Run classification</button>
+  </form>
+  <div id="result" aria-live="polite">Adjust the inputs and query the model.</div>
+  <p><a href="/docs">OpenAPI documentation</a></p>
+</main><script>
+const form = document.querySelector('#form'); const output = document.querySelector('#result');
+form.addEventListener('submit', async (event) => {
+  event.preventDefault(); output.textContent = 'Running inference…';
+  const values = Object.fromEntries(new FormData(form)); ['age','hours_per_week','capital_gain','capital_loss'].forEach(key => values[key] = Number(values[key]));
+  const response = await fetch('/predict', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(values)}); const data = await response.json();
+  output.innerHTML = response.ok ? `<strong>Prediction: ${data.prediction}</strong><br><small>${JSON.stringify(data.probabilities)}</small>` : `Error: ${JSON.stringify(data)}`;
+});
+</script></body></html>
+
